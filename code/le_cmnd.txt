@@ -1,0 +1,77 @@
+lerobot-teleoperate   
+--robot.type=so101_follower
+--robot.port=/dev/ttyACM1   
+--robot.id=my_follower   
+--teleop.type=so101_leader   
+--teleop.port=/dev/ttyACM0   
+--teleop.id=my_leader
+
+
+
+conda activate lerobot
+mkdir -p ~/Documents/so101_trajectories
+
+cat > ~/Documents/record_so101.py <<'PY'
+from lerobot.scripts import lerobot_record
+from lerobot.utils.keyboard_input import create_key_listener
+
+def keyboard_controls():
+    events = {
+        "exit_early": False,
+        "rerecord_episode": False,
+        "stop_recording": False,
+    }
+
+    def on_key(key):
+        key = key.lower()
+
+        if key in ("space", "right", "n"):
+            print("\n[SPACE] Завершаем эпизод")
+            events["exit_early"] = True
+
+        elif key in ("r", "left"):
+            print("\n[R] Перезаписываем эпизод")
+            events["rerecord_episode"] = True
+            events["exit_early"] = True
+
+        elif key in ("q", "esc"):
+            print("\n[Q] Завершаем запись")
+            events["stop_recording"] = True
+            events["exit_early"] = True
+
+    listener = create_key_listener(
+        on_key,
+        controls_help="Space=save, R=retry, Q=quit",
+    )
+    return listener, events
+
+lerobot_record.init_keyboard_listener = keyboard_controls
+
+if __name__ == "__main__":
+    lerobot_record.main()
+PY
+
+
+conda activate lerobot
+
+DATASET_DIR="$HOME/Documents/so101_trajectories/h264_test_$(date +%Y%m%d_%H%M%S)"
+
+python ~/Documents/record_so101.py \
+  --robot.type=so101_follower \
+  --robot.port=/dev/ttyACM1 \
+  --robot.id=my_follower \
+  --robot.cameras="{front: {type: opencv, index_or_path: '/dev/video2', width: 640, height: 480, fps: 30, backend: 200}}" \
+  --teleop.type=so101_leader \
+  --teleop.port=/dev/ttyACM0 \
+  --teleop.id=my_leader \
+  --dataset.repo_id=local/so101_h264_test \
+  --dataset.root="$DATASET_DIR" \
+  --dataset.single_task="Test camera recording" \
+  --dataset.num_episodes=1 \
+  --dataset.episode_time_s=86400 \
+  --dataset.reset_time_s=5 \
+  --dataset.fps=30 \
+  --dataset.push_to_hub=false \
+  --dataset.streaming_encoding=false \
+  --dataset.rgb_encoder.vcodec=h264 \
+  --display_data=false
