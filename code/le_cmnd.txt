@@ -1,62 +1,21 @@
-lerobot-teleoperate   
---robot.type=so101_follower
---robot.port=/dev/ttyACM1   
---robot.id=my_follower   
---teleop.type=so101_leader   
---teleop.port=/dev/ttyACM0   
---teleop.id=my_leader
+# Выполнять из корня worktree на mark-pc.
+source .venv/bin/activate
 
+# После активации выбери один из блоков. Перед запуском сверь порты leader, follower и камеры.
+# Телеоперация без записи
+lerobot-teleoperate \
+  --robot.type=so101_follower \
+  --robot.port=/dev/ttyACM1 \
+  --robot.id=my_follower \
+  --teleop.type=so101_leader \
+  --teleop.port=/dev/ttyACM0 \
+  --teleop.id=my_leader
 
+# Запись эпизода с камерой
+mkdir -p storage/data/real/so101_trajectories
+DATASET_DIR="storage/data/real/so101_trajectories/h264_test_$(date +%Y%m%d_%H%M%S)"
 
-conda activate lerobot
-mkdir -p ~/Documents/so101_trajectories
-
-cat > ~/Documents/record_so101.py <<'PY'
-from lerobot.scripts import lerobot_record
-from lerobot.utils.keyboard_input import create_key_listener
-
-def keyboard_controls():
-    events = {
-        "exit_early": False,
-        "rerecord_episode": False,
-        "stop_recording": False,
-    }
-
-    def on_key(key):
-        key = key.lower()
-
-        if key in ("space", "right", "n"):
-            print("\n[SPACE] Завершаем эпизод")
-            events["exit_early"] = True
-
-        elif key in ("r", "left"):
-            print("\n[R] Перезаписываем эпизод")
-            events["rerecord_episode"] = True
-            events["exit_early"] = True
-
-        elif key in ("q", "esc"):
-            print("\n[Q] Завершаем запись")
-            events["stop_recording"] = True
-            events["exit_early"] = True
-
-    listener = create_key_listener(
-        on_key,
-        controls_help="Space=save, R=retry, Q=quit",
-    )
-    return listener, events
-
-lerobot_record.init_keyboard_listener = keyboard_controls
-
-if __name__ == "__main__":
-    lerobot_record.main()
-PY
-
-
-conda activate lerobot
-
-DATASET_DIR="$HOME/Documents/so101_trajectories/h264_test_$(date +%Y%m%d_%H%M%S)"
-
-python ~/Documents/record_so101.py \
+python code/record_so101.py \
   --robot.type=so101_follower \
   --robot.port=/dev/ttyACM1 \
   --robot.id=my_follower \

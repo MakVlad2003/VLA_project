@@ -112,9 +112,32 @@ VLA_project/
 | Контейнер проекта | `vla-course-sim`, пользователь UID/GID 1001, дополнительная группа 1234 |
 | Локальное хранилище | `/home/makarov_vd/VLA_storage`, ext4 на SSD. Старый standalone на NFS недоступен |
 | Исходный образ для сборки | Локальный `nvcr.io/nvidia/isaac-lab:2.3.2`, поверх него установлены исходники Lab v2.3.0 |
-| LeIsaac / LeRobot | Версии для проекта ещё не выбраны и не проверены |
+| LeIsaac / LeRobot в симуляторе курса | Совместимость ещё проверяется |
 
 Версия Lab в рабочем образе проверяется по `/opt/isaaclab-course/VERSION` и пути импортированного модуля. `runtime_check.py` выполняется в загруженном Kit и печатает `VLA_COURSE_RUNTIME_OK`. Подготовка связки с LeIsaac/LeRobot остаётся следующим этапом.
+
+## Запись траекторий SO-101 на mark-pc
+
+Для записи с реального SO-101 используется локальное окружение LeRobot 0.7.0 с Python 3.12 и CPU-сборкой PyTorch. На mark-pc готовое окружение доступно через `.venv` в worktree `MakVlad2003`. Ссылка ведёт на окружение, установленное в `vitaliycode`. Активируй его и проверь доступность CLI.
+
+```bash
+cd ~/VLA_worktrees/MakVlad2003
+source .venv/bin/activate
+python code/record_so101.py --help
+```
+
+В согласованной аппаратной сессии проверь назначение портов leader, follower и камеры, доступ к устройствам и калибровку. Выполни блок записи из [code/le_cmnd.txt](code/le_cmnd.txt) в интерактивном терминале. `Space` завершает эпизод, `R` перезаписывает, `Q` завершает запись. Датасеты сохраняются в `storage/data/real/so101_trajectories/`.
+
+2026-11-30 проверены CLI, разбор параметров записи, клавиши в терминале без графической сессии и сохранение и чтение тестового LeRobotDataset с видео H.264. Проверено чтение одного прежнего эпизода на 234 кадра. При чтении LeRobot автоматически использует PyAV из-за недоступности библиотек FFmpeg для TorchCodec. Проверка с подключёнными SO-101 и камерой остаётся открытой.
+
+Если создаёшь окружение для другого worktree на Ubuntu 24.04, нужны `uv`, компилятор и заголовки для сборки `evdev`. Системные пакеты `build-essential`, `python3.12-dev` и `linux-libc-dev` предоставляют эти зависимости. Из корня worktree выполни команды ниже. [Установка uv](https://docs.astral.sh/uv/getting-started/installation/)
+
+```bash
+uv venv --python /usr/bin/python3 .venv
+uv pip install --python .venv/bin/python --torch-backend cpu 'lerobot[core_scripts,feetech]==0.7.0'
+source .venv/bin/activate
+python code/record_so101.py --help
+```
 
 ## Запуск симулятора курса
 
