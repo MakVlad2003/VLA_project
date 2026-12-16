@@ -20,11 +20,18 @@ __pycache__/
 # Large local artifacts belong in storage/
 /data/
 /datasets/
-/models/
 /checkpoints/
 /runs/
 /outputs/
 /downloads/
+/models/**/data/
+/models/**/datasets/
+/models/**/weights/
+/models/**/checkpoints/
+/models/**/runs/
+/models/**/outputs/
+/models/**/checkpoint-*/
+/models/**/*.bin
 *.ckpt
 *.safetensors
 *.pt
