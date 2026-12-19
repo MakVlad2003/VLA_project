@@ -1,0 +1,2 @@
+FROM vla-pi05-train:lerobot0.4.4-cu128
+RUN python -m pip --isolated install --no-cache-dir 'https://codeload.github.com/huggingface/transformers/tar.gz/dcddb970176382c0fcf4521b0c0e6fc15894dfe0' 'scipy==1.14.1' && python -m pip check && python -m pip freeze --all >/opt/pi05-train.lock

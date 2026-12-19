@@ -2,6 +2,8 @@
 /storage
 
 # Local environments, credentials and caches
+/keys/
+.key_*
 .env
 .env.*
 !.env.example
