@@ -1,0 +1,10 @@
+lerobot[vla-jepa,training]==0.7.0
+torch==2.9.1
+torchvision==0.24.1
+torchcodec==0.9.1
+numpy==2.2.6
+av==15.1.0
+pyarrow==26.0.1
+sentencepiece
+transformers==5.22.2
+diffusers==0.39.0
