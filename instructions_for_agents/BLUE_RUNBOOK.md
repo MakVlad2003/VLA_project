@@ -1,12 +1,12 @@
 # Единый протокол сравнения π₀.₅, SmolVLA и VLA-JEPA
 
-**Серия `blue-base-01` запущена 19 декабря 2026 года в 21:48 UTC на node207-28.** Владелец согласовал GPU 1, 6 и 7 и обучение до устойчивого переобучения. Не дублировать процессы. Сначала проверить логи и tmux. Запуск симуляции или робота требует отдельного поручения.
+**Серия `blue-base-01` запущена 19 декабря 2026 года в 21:48 UTC на node207-28.** 20 декабря после согласования с коллегой π₀.₅ и SmolVLA переведены на общую GPU 4. VLA-JEPA занимает GPU 1. GPU 6 и 7 освобождены. Не дублировать процессы. Сначала проверить логи и tmux. Запуск симуляции или робота требует отдельного поручения.
 
 | GPU | Код и эксперимент в [Comet](https://www.comet.com/makvlad2003/vla-project) | Начальные веса | Микробатч × накопление | Пиковый LR |
 |---|---|---|---:|---:|
-| 1 | [π₀.₅](../models/pi05/train.py) · [метрики](https://www.comet.com/makvlad2003/vla-project/bb3f9664788d437b84e6afb137fc1aa6) | lerobot/pi05_base | 64 × 1 | 2,5e-5 |
-| 6 | [VLA-JEPA](../models/vla-jepa/train.py) · [метрики](https://www.comet.com/makvlad2003/vla-project/7ef3ea3ec9ae4c03a2de1c8222900f0e) | lerobot/VLA-JEPA-Pretrain, world model включена | 16 × 4 | 1e-4, Qwen 1e-5 |
-| 7 | [SmolVLA](../models/smolvla/train.py) · [метрики](https://www.comet.com/makvlad2003/vla-project/d9ce1589aa7c44c1893fc051deaefac8) | lerobot/smolvla_base | 64 × 1 | 1e-4 |
+| 4 | [π₀.₅](../models/pi05/train.py) · [метрики](https://www.comet.com/makvlad2003/vla-project/bb3f9664788d437b84e6afb137fc1aa6) | lerobot/pi05_base | 64 × 1 | 2,5e-5 |
+| 1 | [VLA-JEPA](../models/vla-jepa/train.py) · [метрики](https://www.comet.com/makvlad2003/vla-project/7ef3ea3ec9ae4c03a2de1c8222900f0e) | lerobot/VLA-JEPA-Pretrain, world model включена | 16 × 4 | 1e-4, Qwen 1e-5 |
+| 4 | [SmolVLA](../models/smolvla/train.py) · [метрики](https://www.comet.com/makvlad2003/vla-project/d9ce1589aa7c44c1893fc051deaefac8) | lerobot/smolvla_base | 64 × 1 | 1e-4 |
 
 ## Основной эксперимент
 
@@ -32,12 +32,14 @@ tmux list-sessions -F '#S' | grep '^blue-'
 base=storage/runs/blue-so101-v1
 for m in pi05 vla-jepa smolvla; do tail -n 2 "$base/logs/train-$m.log"; done
 for m in pi05 jepa-wm smolvla; do tail -n 2 "$base/logs/upload-$m.log"; done
-nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv -i 1,6,7
+nvidia-smi --query-gpu=index,memory.used,utilization.gpu --format=csv -i 1,4
 ```
 
 - В `storage/runs/blue-so101-v1/<profile>/blue-base-01/` на NFS сохраняются только два checkpoint. `best.pt` содержит выбранные обученные параметры, `last.pt` также содержит AdamW и историю для продолжения с границы эпохи. Нужны те же базовые веса и версия данных. Первая пара файлов появится после полной валидации. Не удалять действующий `.partial` во время записи. Дождаться атомарной замены.
 - `settings.json` содержит настройки. `history.json` содержит историю эпох. В `metrics.jsonl` хранятся настройки и точки метрик, включая первый шаг и среднее за последующие интервалы до 20 обновлений. [Отправка](../code/blue/upload_metrics.py) идёт отдельно с записью позиции в `comet.offset`. Через API передаются параметры, метрики и агрегированные кривые. Веса, исходники и медиа в Comet не отправляются. Ранние графики с неверной единицей времени перенесены в архив. Использовать текущие ссылки в таблице и `comet.id`. REST API принимает метку времени из журнала в миллисекундах напрямую.
 - [Запуск](../code/blue/launch.sh) сверяет имя узла и UUID свободной карты. После проверки, что соответствующая сессия завершилась, согласование GPU актуально и есть `last.pt`, пример восстановления — `bash code/blue/launch.sh pi05 --resume` в отдельном tmux с журналом. Для VLA-JEPA и SmolVLA подставить `vla-jepa` и `smolvla`. При наличии `test.json` продолжать этот прогон нельзя.
+- Все переносы проходили после валидации с сохранением весов, AdamW, истории и параметров запуска. SmolVLA перешла с GPU 7 на 1 после 80-й эпохи (шаг 32 000), затем с 1 на 4 после 95-й (38 000). π₀.₅ перешла с 1 на 4 после 20-й эпохи (8 000). JEPA перешла с 6 на 1 после 14-й эпохи (5 600).
+- В `settings.json` поле `gpu` задаёт текущую карту для `live.sh`, `initial_gpu` хранит исходную. В Comet загрузка и память GPU 4 включают задачи коллеги. Время эпох до и после переноса сравнивать с учётом конкуренции за карту. Обычный `launch.sh` требует свободную карту. Для совместного восстановления через `run.sh` проверить актуальность согласования, UUID карты, владельцев процессов и запас памяти. Указывать `--resume` и прежние параметры обучения. После смены GPU также переподключить `live.sh` к исходному эксперименту.
 - После проверки, что отдельный процесс отправки остановлен, его можно восстановить через `bash code/blue/metrics.sh pi05`, `smolvla` или `jepa-wm`. Общая сводка — `bash code/blue/metrics.sh curves`. Для проверки базовой модели без обновления параметров использовать `bash code/blue/run.sh pi05 check` с соответствующим именем модели. В тесте базовой модели используются только train и val.
 - На GPU π₀.₅ использует SDPA с маской исходной Gemma и gradient checkpointing. Для JEPA преобразование каждого отдельного патча Qwen реализовано через линейную проекцию с развёрнутым ядром Conv3d. После изменения входного разрешения или версии Transformers повторить проверку. Пилотная процедура не создаёт рабочих checkpoint.
 

@@ -7,9 +7,9 @@ cd "$(dirname "$0")/../.."
 [[ $# == 1 || ( $# == 2 && $2 == --resume ) ]] || exit 2
 model=$1
 case "$model" in
-  pi05) gpu=1; uuid=GPU-6d1cf9c7-d23e-f3fa-2329-f81a5ce430e4; micro=64; lr=2.5e-5 ;;
-  vla-jepa) gpu=6; uuid=GPU-73b30fd1-350c-9607-012c-9a273ca90a69; micro=16; lr=1e-4 ;;
-  smolvla) gpu=7; uuid=GPU-aa2f94b2-729b-4d93-346f-64d6a38a26a1; micro=64; lr=1e-4 ;;
+  pi05) gpu=4; uuid=GPU-e919f389-67ca-c1d3-5f6a-b69a64584a96; micro=64; lr=2.5e-5 ;;
+  vla-jepa) gpu=1; uuid=GPU-6d1cf9c7-d23e-f3fa-2329-f81a5ce430e4; micro=16; lr=1e-4 ;;
+  smolvla) gpu=4; uuid=GPU-e919f389-67ca-c1d3-5f6a-b69a64584a96; micro=64; lr=1e-4 ;;
   *) exit 2 ;;
 esac
 [[ $(nvidia-smi -i "$gpu" --query-gpu=uuid --format=csv,noheader) == "$uuid" ]] || exit 1

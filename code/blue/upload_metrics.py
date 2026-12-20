@@ -36,22 +36,41 @@ def connect():
     return session
 
 
+def recorded(session, key, point):
+    # One writer replays each journal in order. A lost acknowledgement normally
+    # concerns the latest value, even when the full series is too slow to read.
+    result = session.get(API_URL + "experiment/metrics/summary", timeout=(4, 15),
+                         headers={"Connection": "close"},
+                         params={"experimentKey": key})
+    result.raise_for_status()
+    name = point["metricName"]
+    latest = next((v for v in result.json()["values"] if v["name"] == name), None)
+    if latest is None or latest["timestampCurrent"] < point["timestamp"]:
+        return False
+    if (latest["timestampCurrent"], latest["stepCurrent"]) == (point["timestamp"], point["step"]):
+        value = latest["valueCurrent"]
+    else:
+        # A restored cursor can lag the server by more than one point.
+        result = session.get(API_URL + "experiment/metrics/get-metric", timeout=(4, 25),
+                             params={"experimentKey": key, "metricName": name})
+        result.raise_for_status()
+        value = next((item["metricValue"] for item in result.json()["metrics"]
+                      if (item["timestamp"], item["step"]) == (point["timestamp"], point["step"])), None)
+        if value is None:
+            return False
+    if not math.isclose(float(value), point["metricValue"], rel_tol=1e-6):
+        raise ValueError(f"metric conflict: {name} at step {point['step']}")
+    return True
+
+
 def send(key, method, point, check_first):
     if not hasattr(clients, "session"):
         clients.session = connect()
     session = clients.session
     for attempt in range(8):
         try:
-            if method == "metric" and (attempt or check_first):
-                # If only the acknowledgement was lost, don't append the point twice.
-                result = session.get(API_URL + "experiment/metrics/get-metric", timeout=(2, 8),
-                                     params={"experimentKey": key, "metricName": point["metricName"]})
-                result.raise_for_status()
-                for item in result.json()["metrics"]:
-                    if item["step"] == point["step"] and item["timestamp"] == point["timestamp"]:
-                        if not math.isclose(float(item["metricValue"]), point["metricValue"], rel_tol=1e-6):
-                            raise ValueError("metric conflict")
-                        return
+            if method == "metric" and (attempt or check_first) and recorded(session, key, point):
+                return
             post(session, method, {"experimentKey": key, **point})
             return
         except requests.RequestException:

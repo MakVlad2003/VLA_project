@@ -2,7 +2,7 @@
 
 ## Синий квадрат на node207-28
 
-[Точка входа](train.py) использует базовую SmolVLA и [единый корпус](../../instructions_for_agents/BLUE_TRAINING.md). Проверка из корня проекта — `bash code/blue/run.sh smolvla check`. Она загружает модель локально и получает на CPU 50 шестимерных команд для каждого наблюдения. При общей оценке учитываются первые семь. Режимы `train`, `val` и `test` описаны в [протоколе](../../instructions_for_agents/BLUE_RUNBOOK.md). Серия blue-base-01 запущена на GPU 7.
+[Точка входа](train.py) использует базовую SmolVLA и [единый корпус](../../instructions_for_agents/BLUE_TRAINING.md). Проверка из корня проекта — `bash code/blue/run.sh smolvla check`. Она загружает модель локально и получает на CPU 50 шестимерных команд для каждого наблюдения. При общей оценке учитываются первые семь. Режимы `train`, `val` и `test` описаны в [протоколе](../../instructions_for_agents/BLUE_RUNBOOK.md). В серии blue-base-01 эпохи 1–80 выполнены на GPU 7, 81–95 на GPU 1. С эпохи 96 SmolVLA работает на общей GPU 4.
 
 На NFS в `storage/runtime/smolvla/` сверены по SHA-256 37 файлов с mark-pc. Список находится в `mark-files.json`.
 
